@@ -1,0 +1,13 @@
+package domain
+
+import "errors"
+
+// Product represents a product domain model
+type Product struct {
+	ID    string  `json:"id"`
+	Name  string  `json:"name"`
+	Price float64 `json:"price"`
+}
+
+// ErrProductNotFound is returned when a product is not found in the repository
+var ErrProductNotFound = errors.New("product not found")
