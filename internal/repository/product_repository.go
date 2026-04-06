@@ -1,0 +1,77 @@
+package repository
+
+import (
+	"crud-app/internal/domain"
+	"sync"
+)
+
+// ProductRepository handles the persistence of products.
+type ProductRepository struct {
+	mu       sync.RWMutex
+	products map[string]domain.Product
+}
+
+// NewProductRepository creates a new ProductRepository.
+func NewProductRepository() *ProductRepository {
+	return &ProductRepository{
+		products: make(map[string]domain.Product),
+	}
+}
+
+// Create adds a new product to the repository.
+func (r *ProductRepository) Create(product domain.Product) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.products[product.ID] = product
+	return nil
+}
+
+// GetAll returns all products from the repository.
+func (r *ProductRepository) GetAll() ([]domain.Product, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	var products []domain.Product
+	for _, p := range r.products {
+		products = append(products, p)
+	}
+	return products, nil
+}
+
+// GetByID returns a product by its ID.
+func (r *ProductRepository) GetByID(id string) (domain.Product, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	product, exists := r.products[id]
+	if !exists {
+		return domain.Product{}, domain.ErrProductNotFound
+	}
+	return product, nil
+}
+
+// Update modifies an existing product in the repository.
+func (r *ProductRepository) Update(product domain.Product) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, exists := r.products[product.ID]; !exists {
+		return domain.ErrProductNotFound
+	}
+
+	r.products[product.ID] = product
+	return nil
+}
+
+// Delete removes a product from the repository by its ID.
+func (r *ProductRepository) Delete(id string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	if _, exists := r.products[id]; !exists {
+		return domain.ErrProductNotFound
+	}
+
+	delete(r.products, id)
+	return nil
+}
